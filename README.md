@@ -1,6 +1,12 @@
-# OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 解鎖、CN2EU 轉區、Root 與風險檢驗實戰筆記
-
 **Language / 語言切換**：**繁體中文（台灣）** | [简体中文](docs/README.zh-CN.md) | [English](docs/README.en.md) | [日本語](docs/README.ja.md) | [Español](docs/README.es.md)
+
+# OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 解鎖 Bootloader、CN2EU 17.0.1.200 轉歐版、ARB 防回滾與 Root 實戰筆記
+
+記錄國行 **OPPO Find X9 Ultra（`PMA110_17.0.0.106`）** 透過 `x9u-gbl-chainload-app` 與 `gbl-chainload 2.3.4` 解鎖 Bootloader、使用 OrangeFox R12 轉區歐版 **`CPH2841_17.0.1.200`**、進行 **Qualcomm MBN v7 ARB 防回滾檢驗**，以及刷入 **SukiSU Nova Root** 並在 **Full OTA** 更新後保留 Root 與 GBL 的實測步驟與防磚避坑清單。
+
+[![Release](https://img.shields.io/github/v/release/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note?label=Release)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) ![Target](https://img.shields.io/badge/Target-PMA110%20%E2%86%92%20CPH2841-blue) ![ColorOS](https://img.shields.io/badge/ColorOS-17.0.0.106%20%E2%86%92%2017.0.1.200-brightgreen) ![KSU Module](https://img.shields.io/badge/KSU%20Module-Experimental%20%2F%20Sandbox--Verified-orange) [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
+
+**目錄**：[1. 實測環境與支援對照](#1-實測環境與已驗證邊界) · [2. 高危風險與踩坑總覽](#2-探索過程中發現的高危風險與踩坑總覽) · [3. 刷機前檢驗清單](#3-刷機前必做的零猜測檢驗清單) · [4. 轉歐版後路線與 OTA 注意事項](#4-轉歐版後路線選擇保持-root-vs-乾淨回鎖與未來-ota-注意事項) · [5. 常見問題 FAQ](#5-常見問題-faq) · [6. 模組下載與打包](#6-本倉庫結構與-ksu-模組自行打包說明)
 
 > **聲明**：本文件僅記錄實際於單台硬體與公開原始碼上驗證過的事實、檢驗方法與踩坑風險，不保證適用於其他機型、Project ID、核心版本或未來官方更新。底層分區操作具硬磚與資料永久清除風險，請在完成完整備份與前置驗證後自行評估操作。
 
@@ -209,6 +215,28 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
    - 擷取非 4K 倍數前段（`278,328` B）時改用 `head -c` 並核對實際位元組數；覆寫前備份檔以 `dd bs=4096 conv=fsync` 強制落盤並驗證 SHA-256。
 
 > **唯一殘餘硬體邊界**：若未來跨大版本（如 ColorOS 18）官方在維持 `ARB=0` 的前提下大改了 `xbl ↔ abl` 私有協定，靜態檢查無法提前預知；因此跨大版本前仍應先觀望社群實測，並仰賴「絕不更動健康舊槽」作為最後退路。
+
+---
+
+## 5. 常見問題 FAQ
+
+### Q1：國行 ColorOS 17（`PMA110`）可以直接刷早期的 ColorOS 16 CN2EU 轉區包嗎？
+**不行，會造成硬磚或第 7 步黑屏。** 早期 `16.0.9.403` 轉區教學僅適用於 ColorOS 16；XDA 已有案例顯示 ColorOS 17 強刷 ColorOS 16 轉區包會在第 7 步重進 Recovery 時黑屏且無法啟動 `fastbootd`。ColorOS 17 必須使用對應的 ColorOS 17 轉區包（如 `CN2EU 17.0.1.200`），且刷前須確認雙方 ARB 索引。
+
+### Q2：國行 `17.0.1.200` 執行 `x9u-gbl-chainload-app` 出現 `Kernel mismatch` 怎麼辦？
+**請改用 `x9u-gbl-chainload-app v0.4.2`。** 舊版 `v0.3.4` 僅支援 `17.0.0.106` 核心（`ab15865446`）；依上游文件與 XDA `4812001` #17 實測，CN `17.0.1.200` 核心（`6.12.69-android16-6-g5fd39602326e-ab16372235-4k`）須使用 `v0.4.2` 的 Shizuku + `Shark-en` 後端，且裝置 Project ID 必須為 `25021` / `25022` / `25211`。
+
+### Q3：從 `PMA110_17.0.0.106` 轉成歐版 `CPH2841_17.0.1.200` 會觸發 Qualcomm ARB 防回滾嗎？
+**本機實測雙方 MBN v7 ARB 均為 `0`，不會觸發防回滾也不會拉高熔絲。** 實測比對原機與歐版 `17.0.1.200` 的 `xbl_config`、`xbl` 與 `abl` ELF Hash Segment（OEM ID `0x51`），其 `anti_rollback_version` 均為 `0`。操作其他版本前仍建議實際解析確認 `目標包 ARB >= 本機 ARB`。
+
+### Q4：為什麼不能直接對國行 `PMA110` 用 Fastboot 刷歐版包？CN2EU 第 5 步與第 7 步為何關鍵？
+因為國行實體 `super` 分區為 `19,671,285,760` bytes，小於歐版的 `20,451,426,304` bytes，須先由 CN2EU 腳本擴展 `super`。刷寫時第 5 步「Flash ABL?」務必選 **`Vol- (NO)`** 保留脆弱版 `abl`（誤選 YES 會失去 GBL 與 Fastboot）；第 7 步必須先 **Reboot Recovery** 重載新 GPT，再執行 **Format Data**。
+
+### Q5：轉為歐版 `CPH2841` 後，如何升級官方 Full OTA 並保留 Root 與 GBL？
+請關閉「自動系統更新」並**只刷歐版 Full OTA**（勿用增量 OTA）。Full OTA 跑完 100% 提示重啟時**切勿直接重開機**，應先在 SukiSU / KSU 執行「安裝到未啟用槽位」，再將脆弱版 `16.0.6 abl` 補回未啟用槽位後才重啟。（註：本倉庫 `x9u-ota-keep-abl v1.0` 模組已完成主機與 `mksh` + `Toybox` 沙盒對抗測試，但尚未在實機經過真實歐版 Full OTA 實機驗證。）
+
+### Q6：轉成歐版後可以執行 `fastboot flashing lock` 乾淨回鎖嗎？
+據 XDA `4812001` #17 社群實測可行，但**作者本機未實測**。回鎖前必須先刷回**同版本歐版原廠** `init_boot`、`recovery_a/b`、`abl_a/b` 並執行 `fastboot erase efisp`，遺漏任一步必卡開機；且回鎖後若升級至未收錄漏洞的新核心，未來可能無法再次解鎖。
 
 ---
 

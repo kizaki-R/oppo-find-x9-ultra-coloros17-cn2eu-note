@@ -1,6 +1,10 @@
-# OPPO Find X9 Ultra (PMA110 → CPH2841) ColorOS 17 Unlock, CN2EU Conversion, Root & Risk Verification Field Notes
-
 **Language**: [繁體中文（台灣）](../README.md) | [简体中文](README.zh-CN.md) | **English** | [日本語](README.ja.md) | [Español](README.es.md)
+
+# OPPO Find X9 Ultra (PMA110 to CPH2841) ColorOS 17.0.1.200 Unlock, CN2EU Guide, ARB Check & Keep Root OTA Notes
+
+Field-tested notes for unlocking the bootloader on Chinese **OPPO Find X9 Ultra (`PMA110`, ColorOS `17.0.0.106` / `17.0.1.200`)** via `x9u-gbl-chainload-app`, converting CN to EU (**`CPH2841_17.0.1.200`**) with OrangeFox R12 without bricking, verifying **Qualcomm MBN v7 anti-rollback (`ARB=0`)**, rooting with **SukiSU Nova**, and keeping Root + GBL across **Full OTA** updates.
+
+[![Release](https://img.shields.io/github/v/release/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note?label=Release)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) ![Target](https://img.shields.io/badge/Target-PMA110%20%E2%86%92%20CPH2841-blue) ![ColorOS](https://img.shields.io/badge/ColorOS-17.0.0.106%20%E2%86%92%2017.0.1.200-brightgreen) ![KSU Module](https://img.shields.io/badge/KSU%20Module-Experimental%20%2F%20Sandbox--Verified-orange) [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](../LICENSE)
 
 > **Disclaimer**: This document records only facts, verification checks, and risks observed on a single hardware unit and audited open-source repositories. It does not guarantee compatibility with other models, project IDs, kernel builds, or future firmware updates. Low-level partition flashing carries hard-brick and permanent data-loss risks; back up everything and verify before flashing.
 
@@ -107,6 +111,28 @@ Per upstream `koaaN/x9u-gbl-chainload-app` `README.md` (`v0.4.2`, 2026-12-05) an
 
 ### 4.5 Hardening Highlights in `action.sh`
 Audited and sandbox-tested against: Android `mksh` 32-bit signed integer overflow (`0x80000000` / `0xffffffff` wraparound), `blockdev --getro` + `blockdev --flushbufs` + `drop_caches` uncached readback, full 1 MiB zero-padded 4K-aligned writes, fail-closed MBN v7/v8 `ARB=0` gate, atomic lockfile & symlink/TOCTOU protection, and `head -c` + `conv=fsync` backup safety.
+
+---
+
+## FAQ
+
+### Q1: Can a CN ColorOS 17 (`PMA110`) unit flash the older ColorOS 16 CN2EU package?
+**No — it causes a hard brick or Step 7 black screen.** ColorOS 17 units must use a matching ColorOS 17 conversion package (such as `CN2EU 17.0.1.200`) after verifying ARB indices.
+
+### Q2: Why does `x9u-gbl-chainload-app` show `Kernel mismatch` on CN `17.0.1.200`?
+**Use `v0.4.2`.** `v0.3.4` only supports `17.0.0.106` (`ab15865446`); CN `17.0.1.200` (`6.12.69-android16-6-g5fd39602326e-ab16372235-4k`) requires `v0.4.2` (Shizuku + `Shark-en` backend).
+
+### Q3: Does converting `PMA110_17.0.0.106` to EU `CPH2841_17.0.1.200` trigger Qualcomm ARB?
+**Both builds measured `ARB=0` (MBN v7, OEM ID `0x51`) on `xbl_config`, `xbl`, and `abl`** — no rollback trigger and no fuse increment.
+
+### Q4: Why can't I flash EU fastboot packages directly, and why are Step 5 and Step 7 critical?
+CN physical `super` (`19,671,285,760` B) is smaller than EU (`20,451,426,304` B) and must be resized by CN2EU first. At Step 5 ("Flash ABL?"), select **`Vol- (NO)`** to keep GBL/Fastboot; at Step 7, **Reboot Recovery** first to reload the new GPT before **Format Data**.
+
+### Q5: How do I update EU Full OTA while keeping Root and GBL?
+Disable automatic system updates and flash **EU Full OTA only**. When it prompts Restart, **do NOT reboot yet**: run SukiSU/KSU **Install to Inactive Slot**, then restore verified `16.0.6 abl` onto the inactive slot before rebooting. (`x9u-ota-keep-abl v1.0` is host/sandbox-verified, not yet live-tested during an actual EU Full OTA.)
+
+### Q6: Can I cleanly relock the bootloader after CN2EU conversion?
+Community-reported as working in XDA `4812001` #17 (**not tested by author**). You must first restore matching stock EU `init_boot`, `recovery_a/b`, and `abl_a/b`, plus run `fastboot erase efisp`, before `fastboot flashing lock`.
 
 ---
 

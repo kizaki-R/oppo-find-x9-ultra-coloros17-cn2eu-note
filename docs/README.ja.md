@@ -1,6 +1,10 @@
-# OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 ブートローダー解除・CN2EU 変換・Root・リスク検証ノート
-
 **Language / 言語切替**: [繁體中文（台灣）](../README.md) | [简体中文](README.zh-CN.md) | [English](README.en.md) | **日本語** | [Español](README.es.md)
+
+# OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 ブートローダー解除・CN2EU 17.0.1.200 欧州版変換・ARB 検証・OTA Root 維持ノート
+
+中国版 **OPPO Find X9 Ultra（`PMA110` / ColorOS 17）** のブートローダーアンロック、OrangeFox R12 を用いた欧州版 **`CPH2841_17.0.1.200`**（CN2EU）への変換、**Qualcomm MBN v7 ARB（アンチロールバック）検査**、**SukiSU Nova** による Root 化、および **Full OTA** 後に Root と GBL を維持するための検証記録とブリック回避手順です。
+
+[![Release](https://img.shields.io/github/v/release/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note?label=Release)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) ![Target](https://img.shields.io/badge/Target-PMA110%20%E2%86%92%20CPH2841-blue) ![ColorOS](https://img.shields.io/badge/ColorOS-17.0.0.106%20%E2%86%92%2017.0.1.200-brightgreen) ![KSU Module](https://img.shields.io/badge/KSU%20Module-Experimental%20%2F%20Sandbox--Verified-orange) [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](../LICENSE)
 
 > **免責事項**: 本ドキュメントは単一の実機および公開ソースコード上で検証した事実・検査手順・リスクのみを記録したものです。他機種・他 Project ID・他カーネルや今後の公式アップデートでの動作は保証しません。低レベルパーティションの書き換えはハードブリックやデータ完全消去のリスクを伴うため、必ずバックアップと事前検証を行った上で自己責任で実施してください。
 
@@ -77,6 +81,28 @@
 - **ルート B（クリーンリロック・XDA `4812001` #17 報告／作者未検証）**：同バージョンの純正 EU `init_boot`・`recovery_a/b`・`abl_a/b` を復元 → `fastboot erase efisp` → `fastboot flashing lock` → 純正 Recovery で Format Data。（手順漏れは起動不可、再アンロック不能リスクあり）
 - **Full OTA 時の標準手順（Root + GBL 維持）**：開発者オプションの自動システム更新をオフにし、欧州版 **Full OTA のみ**を使用。100% 完了後（**再起動前**）に ① SukiSU/KSU で「非アクティブスロットへインストール」→ ② 本モジュール Action を実行し `ABL_VERIFY_OK` + `EFISP_PE_HEADER_OK` を確認 → ③ 再起動。万一新スロットが起動しない場合は A/B 自動フォールバックまたは GBL で `fastboot set_active <旧スロット> && fastboot reboot`。
 - **メジャーアップデート（将来の ColorOS 18 等）**：ARB 上昇や `xbl ↔ abl` 仕様変更の可能性があるため、必ずコミュニティ報告を確認してから実施すること。
+
+---
+
+## よくある質問（FAQ）
+
+### Q1：中国版 ColorOS 17（`PMA110`）に旧 ColorOS 16 の CN2EU パッケージを焼けますか？
+**不可（ハードブリック／Step 7 ブラックアウトの原因）。** ColorOS 17 からは必ず対応する ColorOS 17 変換パッケージ（`CN2EU 17.0.1.200`）を使用し、事前に ARB を確認してください。
+
+### Q2：CN `17.0.1.200` で `x9u-gbl-chainload-app` が `Kernel mismatch` になる場合は？
+**`v0.4.2` を使用してください。** `v0.3.4` は `17.0.0.106`（`ab15865446`）専用で、`17.0.1.200`（`ab16372235`）には `v0.4.2`（Shizuku + `Shark-en`）が必要です。
+
+### Q3：`PMA110_17.0.0.106` から欧州版 `CPH2841_17.0.1.200` への変換で ARB は発動しますか？
+**本実機での実測では双方とも MBN v7 `ARB=0`（OEM ID `0x51`）であり、ロールバック保護は発動せずヒューズも上昇しません。**
+
+### Q4：通常の Fastboot 欧州版 ROM を直接焼けない理由と Step 5 / Step 7 の重要性は？
+中国版の物理 `super`（`19,671,285,760` B）は欧州版（`20,451,426,304` B）より小さいため CN2EU での拡張が必須です。Step 5（「Flash ABL?」）は必ず **`Vol- (NO)`** を選び、Step 7 では必ず **Reboot Recovery** で GPT を再読み込みしてから **Format Data** を実行してください。
+
+### Q5：欧州版変換後に Full OTA で Root と GBL を維持するには？
+自動システム更新をオフにし、欧州版 **Full OTA のみ**を使用します。完了後**再起動せず**に SukiSU/KSU の「非アクティブスロットへインストール」と `16.0.6 abl` の非アクティブスロット復元を行ってから再起動してください。（`x9u-ota-keep-abl v1.0` はサンドボックス検証済み、実機 Full OTA 未検証。）
+
+### Q6：欧州版変換後にクリーンリロック（`fastboot flashing lock`）できますか？
+XDA `4812001` #17 で成功報告があります（**作者実機では未検証**）。必ず同バージョンの純正欧州版 `init_boot`・`recovery_a/b`・`abl_a/b` を復元し `fastboot erase efisp` を実行してからリロックしてください。
 
 ---
 

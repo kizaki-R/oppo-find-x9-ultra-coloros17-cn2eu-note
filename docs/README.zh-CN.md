@@ -1,6 +1,10 @@
-# OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 解锁、CN2EU 转区、Root 与风险检验实战笔记
-
 **Language / 语言切换**：[繁體中文（台灣）](../README.md) | **简体中文** | [English](README.en.md) | [日本語](README.ja.md) | [Español](README.es.md)
+
+# OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 解 BL、CN2EU 17.0.1.200 国行转欧版、ARB 校验与 Root 防砖指南
+
+记录国行 **OPPO Find X9 Ultra（`PMA110` / ColorOS 17）** 通过 `x9u-gbl-chainload-app`（含 `17.0.1.200` 选用 `v0.4.2` 与 Shizuku 权限监控设置）解锁 Bootloader、使用 OrangeFox R12 转欧版 **`CPH2841_17.0.1.200`**（避开第 5 步误刷 `abl` 与第 7 步黑屏）、进行 **MBN v7 ARB=0 实测比对**，以及刷入 **SukiSU Nova Root** 并在全量包 OTA 后保留 Root 与 GBL 的实战清单。
+
+[![Release](https://img.shields.io/github/v/release/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note?label=Release)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) ![Target](https://img.shields.io/badge/Target-PMA110%20%E2%86%92%20CPH2841-blue) ![ColorOS](https://img.shields.io/badge/ColorOS-17.0.0.106%20%E2%86%92%2017.0.1.200-brightgreen) ![KSU Module](https://img.shields.io/badge/KSU%20Module-Experimental%20%2F%20Sandbox--Verified-orange) [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](../LICENSE)
 
 > **声明**：本文档仅记录实际在单台硬件与公开源代码上验证过的事实、检验方法与踩坑风险，不保证适用于其他机型、Project ID、内核版本或未来官方更新。底层分区操作存在硬砖与数据永久清除风险，请在完成完整备份与前置验证后自行评估操作。
 
@@ -107,6 +111,28 @@
 
 ### 4.5 底层保护脚本（`action.sh`）防呆设计检验
 已针对以下 6 项底层隐患完成加固与沙盒对抗验证：`mksh` 32-bit 有符号整数溢出防护、`blockdev --getro` + `blockdev --flushbufs` + `drop_caches` 防止 Page Cache 读回假阳性、1 MiB 补零 4K 对齐写入消除尾端残留、Fail-Closed MBN v7/v8 `ARB=0` 闸门、原子目录重入锁与 `/data/local/tmp` symlink/TOCTOU 防护、`head -c` 防短读与 `conv=fsync` 备份落盘。
+
+---
+
+## 常见问题 FAQ
+
+### Q1：国行 ColorOS 17（`PMA110`）能直接刷 ColorOS 16 的 CN2EU 转区包吗？
+**不能，会硬砖或第 7 步黑屏。** ColorOS 17 必须使用对应的 ColorOS 17 转区包（如 `CN2EU 17.0.1.200`），且刷前务必比对双方 ARB 索引。
+
+### Q2：国行 `17.0.1.200` 运行 `x9u-gbl-chainload-app` 报 `Kernel mismatch` 怎么办？
+**请改用 `v0.4.2`。** `v0.3.4` 仅支持 `17.0.0.106` 内核（`ab15865446`）；CN `17.0.1.200` 内核（`ab16372235`）需使用 `v0.4.2` 的 Shizuku + `Shark-en` 后端。
+
+### Q3：`PMA110_17.0.0.106` 转欧版 `CPH2841_17.0.1.200` 会触发 ARB 防回滚吗？
+**本机实测双方 MBN v7 ARB 均为 `0`，不会触发回滚也不会拉高熔丝。**
+
+### Q4：为何不能直接 Fastboot 刷欧版包？第 5 步和第 7 步为何关键？
+国行物理 `super` 分区（`19,671,285,760` B）小于欧版（`20,451,426,304` B），必须先用 CN2EU 扩容。第 5 步「Flash ABL?」务必选 **`Vol- (NO)`** 保留 `abl`；第 7 步必须先 **Reboot Recovery** 刷新 GPT 再 **Format Data**。
+
+### Q5：转欧版后如何升级 Full OTA 并保 Root 与 GBL？
+关闭自动更新，仅用欧版 Full OTA；100% 提示重启时**先别重启**，依次在 SukiSU/KSU「安装到未启用槽位」并补回 `16.0.6 abl` 到未启用槽位后再重启。（`x9u-ota-keep-abl v1.0` 已通过主机与 `mksh`/`Toybox` 沙盒测试，尚未在实机经历真实 Full OTA 验证。）
+
+### Q6：转欧版后可以干净回锁吗？
+据 XDA `4812001` #17 社区实测可行（**作者本机未实测**）。回锁前必须刷回同版欧版原厂 `init_boot`、`recovery_a/b`、`abl_a/b` 并 `fastboot erase efisp`，缺一步必卡开机。
 
 ---
 

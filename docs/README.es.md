@@ -1,6 +1,10 @@
-# OPPO Find X9 Ultra (PMA110 → CPH2841) ColorOS 17: Notas de Desbloqueo, Conversión CN2EU, Root y Verificación de Riesgos
-
 **Idioma / Language**: [繁體中文（台灣）](../README.md) | [简体中文](README.zh-CN.md) | [English](README.en.md) | [日本語](README.ja.md) | **Español**
+
+# OPPO Find X9 Ultra (PMA110 a CPH2841) ColorOS 17.0.1.200: Desbloquear Bootloader, Conversión CN2EU, Test ARB y Root tras OTA
+
+Notas verificadas en dispositivo real para desbloquear el bootloader del **OPPO Find X9 Ultra chino (`PMA110`, ColorOS 17)**, convertirlo a ROM europea **`CPH2841_17.0.1.200`** (CN2EU) con OrangeFox R12 sin brick, comprobar el **índice ARB MBN v7 (`ARB=0`)**, instalar Root con **SukiSU Nova** y conservar Root + GBL tras actualizaciones **Full OTA**.
+
+[![Release](https://img.shields.io/github/v/release/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note?label=Release)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) ![Target](https://img.shields.io/badge/Target-PMA110%20%E2%86%92%20CPH2841-blue) ![ColorOS](https://img.shields.io/badge/ColorOS-17.0.0.106%20%E2%86%92%2017.0.1.200-brightgreen) ![KSU Module](https://img.shields.io/badge/KSU%20Module-Experimental%20%2F%20Sandbox--Verified-orange) [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](../LICENSE)
 
 > **Aviso**: Este documento recopila únicamente hechos, comprobaciones y riesgos verificados en una unidad real y en repositorios de código abierto auditados. No garantiza compatibilidad con otros modelos, Project IDs, kernels ni actualizaciones futuras. El flasheo de particiones críticas conlleva riesgo de hard-brick y pérdida total de datos; realiza copias de seguridad completas y verifica antes de flashear.
 
@@ -77,6 +81,28 @@ Según el `README.md` oficial de `koaaN/x9u-gbl-chainload-app` (`v0.4.2`, 2026-1
 - **Ruta B (Rebloqueo Limpio — Reportado en XDA `4812001` #17, no probado por el autor)**: Restaurar `init_boot`, `recovery_a/b` y `abl_a/b` stock de la misma versión EU → `fastboot erase efisp` → `fastboot flashing lock` → Format Data en Recovery stock. *(Omitir cualquier paso impide el arranque; actualizar luego a un kernel sin exploit puede impedir volver a desbloquear).*
 - **Orden Seguro para Full OTA (Manteniendo Root + GBL)**: Desactivar actualizaciones automáticas y usar solo **Full OTA** EU. Al llegar al 100% (**sin reiniciar aún**): 1) En SukiSU/KSU: **Instalar → Instalar en slot inactivo** → 2) Ejecutar Action del módulo **X9U OTA Keep ABL** y verificar `ABL_VERIFY_OK` + `EFISP_PE_HEADER_OK` → 3) Reiniciar. Si el nuevo slot falla, A/B vuelve al slot anterior o usa `fastboot set_active <slot_anterior> && fastboot reboot` en GBL.
 - **Grandes actualizaciones (ej. futuro ColorOS 18)**: Esperar reportes de la comunidad sobre ARB y compatibilidad `xbl ↔ abl` antes de reutilizar `abl 16.0.6`.
+
+---
+
+## Preguntas Frecuentes (FAQ)
+
+### Q1: ¿Se puede flashear el antiguo paquete CN2EU de ColorOS 16 sobre ColorOS 17 (`PMA110`)?
+**No — provoca hard-brick o pantalla negra en el Paso 7.** Desde ColorOS 17 debes usar un paquete de ColorOS 17 (`CN2EU 17.0.1.200`) y verificar los índices ARB antes de flashear.
+
+### Q2: ¿Qué hago si `x9u-gbl-chainload-app` muestra `Kernel mismatch` en CN `17.0.1.200`?
+**Usa `v0.4.2`.** La versión `v0.3.4` solo soporta `17.0.0.106` (`ab15865446`); CN `17.0.1.200` (`ab16372235`) requiere `v0.4.2` (Shizuku + `Shark-en`).
+
+### Q3: ¿Convertir `PMA110_17.0.0.106` a EU `CPH2841_17.0.1.200` activa el anti-rollback (ARB)?
+**Ambos firmwares midieron `ARB=0` (MBN v7, OEM ID `0x51`) en `xbl_config`, `xbl` y `abl`**, sin activar rollback ni quemar fusibles.
+
+### Q4: ¿Por qué no se puede usar Fastboot EU directo y por qué son críticos el Paso 5 y Paso 7?
+La partición física `super` CN (`19,671,285,760` B) es menor que la EU (`20,451,426,304` B) y debe redimensionarse primero. En el Paso 5 ("Flash ABL?") elige **`Vol- (NO)`** para conservar GBL/Fastboot; en el Paso 7 haz **Reboot Recovery** para recargar la GPT antes de **Format Data**.
+
+### Q5: ¿Cómo actualizar con Full OTA EU manteniendo Root y GBL?
+Desactiva las actualizaciones automáticas y usa solo **Full OTA EU**. Al terminar (**sin reiniciar**), ejecuta **Instalar en slot inactivo** en SukiSU/KSU y restaura `16.0.6 abl` en el slot inactivo antes de reiniciar. (`x9u-ota-keep-abl v1.0` está verificado en sandbox, aún no probado en una Full OTA real.)
+
+### Q6: ¿Se puede volver a bloquear el bootloader (`fastboot flashing lock`) tras CN2EU?
+Reportado como funcional en XDA `4812001` #17 (**no probado por el autor**). Antes debes restaurar `init_boot`, `recovery_a/b` y `abl_a/b` stock de la misma versión EU y ejecutar `fastboot erase efisp`.
 
 ---
 
