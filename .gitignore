@@ -1,0 +1,14 @@
+# Never commit device dumps, proprietary firmware images, APKs, or local logs
+*.img
+*.bin
+*.efi
+*.apk
+*.zip
+backup/
+downloads/
+patched/
+dist/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db

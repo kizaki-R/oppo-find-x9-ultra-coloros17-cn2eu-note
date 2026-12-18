@@ -1,0 +1,6 @@
+id=x9u_ota_keep_abl
+name=X9U OTA Keep ABL (GBL Guard)
+version=v1.0
+versionCode=100
+author=x9u-local
+description=Hardened GBL guard for OPPO Find X9 Ultra: MBN v7/v8 ARB gate, RO check, OTA ABL backup, zero-padded 1 MiB aligned write, cache-flushed readback verification, and slot/EFISP audit.
