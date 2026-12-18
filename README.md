@@ -36,6 +36,18 @@
   - `gbl-chainload mode-2` 針對 `17.0.1.200` 重建 `efisp` 假回鎖與 PIF / Tricky Store 模組配置。
   - 轉歐版後乾淨回鎖（`fastboot flashing lock`）。
 
+### 1.3 `x9u-gbl-chainload-app` 解鎖核心支援對照（含 CN `17.0.1.200`）
+
+依據上游 `koaaN/x9u-gbl-chainload-app` 最新 `README.md`（`v0.4.2`，2026-12-05）與 XDA `4812001` #17 社群實測，三組支援白名單如下（Project ID 硬門檻均為 `25021` / `25022` / `25211`）：
+
+| 系統版本 | 必須精準匹配的 Kernel (`uname -r`) | 暫時 Root 後端 | 最低 App 版本 | 驗證來源 |
+|---|---|---|---|---|
+| ColorOS 16 (`PRE 16.0.10.600`) | `6.12.58-android16-6-g7704a1ae279b-ab15213644-4k` | 原 `preload`（免 Shizuku） | `v0.2.1+` | 上游文件 / XDA |
+| ColorOS 17 (`17.0.0.106`) | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k` | Shizuku + `CVE-2026-98260` | `v0.3.4+` | **本機實測通過** |
+| ColorOS 17 (`17.0.1.200`) | `6.12.69-android16-6-g5fd39602326e-ab16372235-4k` | Shizuku + `Shark-en`（受限 broker 移交） | **`v0.4.2`** | 上游文件 / XDA `4812001` #17 |
+
+> 注意：若裝置核心字串不在上表內，App 會直接拒絕執行；已升至 CN `17.0.1.200` 的裝置請務必下載 `v0.4.2`（舊版 `v0.3.4` 會報 `Kernel mismatch`）。
+
 ---
 
 ## 2. 探索過程中發現的高危風險與踩坑總覽
@@ -131,9 +143,33 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 
 ---
 
-## 4. 全量包 OTA 切換 Slot 的安全順序與防呆設計檢驗
+## 4. 轉歐版後路線選擇（保持 Root vs. 乾淨回鎖）與未來 OTA 注意事項
 
-### 4.1 保留 Root + GBL 的全量包 OTA 標準順序
+### 4.1 路線 A：保持解鎖 + Root（作者本機採用路線）
+
+適合需要 Root、模組或彈性控管系統的用戶：
+1. **刷入 Root（LKM 模式，不動原廠 `boot` 核心）**：
+   - 轉完歐版後活動槽位已由腳本切換至 **`_a`**（刷前務必以 `getprop ro.boot.slot_suffix` 與 `fastboot getvar current-slot` 二次確認）。
+   - 取歐版 `17.0.1.200` 原廠 `init_boot.img` 以 SukiSU Nova `v3.0.0` 或 KernelSU Next `v3.4.2` 修補後，刷入 **`init_boot_a`**（絕不誤刷 `boot`）。
+   - 務必於電腦留存對應版本之原廠 `init_boot.img` 作為模組異常時的救命還原檔。
+2. **Play Integrity / 隱藏方向（資料整理，尚未於本機實測）**：
+   - **硬體層假回鎖（`1vivy/gbl-chainload` `mode-2`）**：因轉歐版後 `vbmeta` 已由 `.101` 變更為 `.200`，需針對 `17.0.1.200` 重建並更新 `efisp`，優點是無須依賴外部 `keybox.xml`。
+   - **軟體層方案**：SukiSU / KSU 開啟全域「預設卸載模組（Umount）」+ Zygisk（NyaZygisk / ReZygisk / ZygiskNext）+ `PlayIntegrityFork` + `Tricky Store`（搭配有效 `keybox.xml` 與對齊 `security_patch.txt`）。
+
+### 4.2 路線 B：乾淨回鎖（XDA 社群實測整理，作者本機未實測）
+
+適合希望恢復原生 **Widevine L1、Strong Play Integrity、Google Wallet 與官方自動 OTA** 的用戶（參考 XDA `4812001` #17 實測回報）：
+
+> **高危警告**：只要手機仍留有 OrangeFox、修補過的 `init_boot` 或 `efisp` 內的 GBL 就直接執行上鎖，**必卡開機**；此外，回鎖後若透過官方 OTA 升級到尚未收錄漏洞的新核心，未來可能**無法再次解鎖**。
+
+必要前置與執行順序（所有原廠映像必須取自**與目前系統完全相同版本**的歐版全量包，例如 `CPH2841_17.0.1.200`）：
+1. 若已刷 Root，先刷回原廠 `init_boot`（`fastboot flash init_boot_a init_boot.img` / `init_boot_b`）。
+2. 刷回雙槽原廠 Recovery：`fastboot flash recovery_a recovery.img` 與 `fastboot flash recovery_b recovery.img`。
+3. 刷回雙槽原廠 ABL：`fastboot flash abl_a abl.img` 與 `fastboot flash abl_b abl.img`。
+4. 清除 GBL Chainload：`fastboot erase efisp`。
+5. 執行上鎖：`fastboot flashing lock`，依螢幕指示確認，並於原廠 Recovery 完成 **Format Data** 後重開機。
+
+### 4.3 保留 Root + GBL 的全量包 OTA 標準順序
 
 假設目前運行槽位為 `_a`，正在安裝歐版全量包（Full OTA）到未啟用槽位 `_b`：
 
@@ -143,7 +179,15 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 4. 確認兩步皆驗證成功後再重開機切換至 `_b`。
 5. **退路**：整個過程完全不更動健康舊槽 `_a`。若新槽 `_b` 無法開機，Android A/B 重試失敗會自動回退 `_a`，或於開機震動瞬間按住 `Vol+` 進入 GBL 執行 `fastboot set_active a && fastboot reboot`。
 
-### 4.2 編寫底層分區保護腳本（KSU `action.sh`）時的實戰防呆檢驗
+### 4.4 未來系統更新注意事項 Checklist
+
+- **關閉系統自動更新**：在開發者選項停用「自動系統更新」，避免背景自動下載安裝並重開機。
+- **只用歐版全量包（Full OTA），絕不點小包增量 OTA**：解鎖與 Root 狀態下增量包會因分區雜湊不符失敗；日後皆應使用歐版完整包更新（`super` 已於轉區時擴展完成，之後不需再跑 CN2EU）。
+- **切勿在未留 Root 的狀態下覆蓋 `abl`**：若全量包把新槽 `abl` 蓋成官方新版且你也沒保留 Root，會同時失去 GBL 與補寫 `abl` 的權限；只要留著 SukiSU/KSU Root，即使忘記先補 `abl` 也仍有退路。
+- **跨大版本更新（如未來 ColorOS 18 / Android 18）先觀望**：大版本可能拉高 `xbl`/`abl` ARB 或更動 `xbl ↔ abl` 內部協定，務必先看社群實測並核對新包 ARB，切勿盲目沿用舊 `16.0.6 abl`。
+- **若有啟用 `mode-2` 假回鎖**：每次系統更新只要 `vbmeta` 變動，都需同步重建對應版本的 `mode-2` `efisp`。
+
+### 4.5 編寫底層分區保護腳本（KSU `action.sh`）時的實戰防呆檢驗
 
 在設計與紅隊稽核自製 OTA ABL 保護模組時，實際抓出並驗證了以下 6 類容易被忽略的底層陷阱：
 
@@ -181,6 +225,9 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 ---
 
 ## 6. 本倉庫結構與 KSU 模組自行打包說明
+
+> **驗證狀態標註：`Experimental / Sandbox-Verified`**
+> 本倉庫附帶的 `x9u-ota-keep-abl` 模組已完成 10 組主機正負向測試與 Android `mksh` + `Toybox` 沙盒對抗測試（含 MBN v7 ARB=1 攔截、`0x80000000` 32-bit 溢位攔截、`0xffffffff` 大小回繞攔截與並發鎖競爭測試），但**尚未實際於目標機走過一次真實歐版 Full OTA 實機寫入測試**。使用前請先審閱 `action.sh` 原始碼並自行評估風險。
 
 本倉庫**不包含**任何裝置分區備份或 OPPO 專有二進位映像（如 `abl.img`），僅收錄實戰驗證筆記、純文字 KSU 防護模組原始碼與校驗打包腳本：
 
