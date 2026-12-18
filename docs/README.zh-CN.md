@@ -86,15 +86,15 @@
 
 ---
 
-## 4. 转欧版后路线选择与未来 OTA 注意事項
+## 4. 转欧版后路线选择与未来 OTA 注意事项
 
 ### 4.1 路线 A：保持解锁 + Root（作者本机采用）
-- 确认活动槽位（转完为 `_a`），修补欧版原厂 `init_boot.img` 刷入 `init_boot_a`，电脑保留原厂 `init_boot.img` 救命备份。
+- 确认活动槽位（转完为 `_a`），修补欧版官方 `init_boot.img` 刷入 `init_boot_a`，电脑保留官方 `init_boot.img` 救命备份。
 - Play Integrity 方向（未实测）：`gbl-chainload mode-2` 针对 `17.0.1.200` 重建 `efisp`，或软件层 SukiSU Umount + Zygisk + `PlayIntegrityFork` + `Tricky Store`。
 
 ### 4.2 路线 B：干净回锁（XDA 社区实测整理，作者本机未实测）
 > **高危警告**：少做任一步直接上锁必卡开机；回锁后若升级到未收录漏洞的新内核将可能无法再解锁。
-1. 刷回同版本欧版原厂 `init_boot`、`recovery_a/b`、`abl_a/b`。
+1. 刷回同版本欧版官方 `init_boot`、`recovery_a/b`、`abl_a/b`。
 2. 执行 `fastboot erase efisp`。
 3. 执行 `fastboot flashing lock` 并于官方 Recovery 完成 Format Data 后重启。
 
@@ -109,7 +109,7 @@
 - 跨大版本（如未来 ColorOS 18）先观望社群实测并核对 ARB 与 `xbl ↔ abl` 兼容性。
 - 若启用 `mode-2` 假回锁，每次 `vbmeta` 变动均需重建对应 `efisp`。
 
-### 4.5 底层保护脚本（`action.sh`）防呆设计检验
+### 4.5 底层保护脚本（`action.sh`）防误操作 / 容错设计检验
 已针对以下 6 项底层隐患完成加固与沙盒对抗验证：`mksh` 32-bit 有符号整数溢出防护、`blockdev --getro` + `blockdev --flushbufs` + `drop_caches` 防止 Page Cache 读回假阳性、1 MiB 补零 4K 对齐写入消除尾端残留、Fail-Closed MBN v7/v8 `ARB=0` 闸门、原子目录重入锁与 `/data/local/tmp` symlink/TOCTOU 防护、`head -c` 防短读与 `conv=fsync` 备份落盘。
 
 ---
@@ -132,7 +132,7 @@
 关闭自动更新，仅用欧版 Full OTA；100% 提示重启时**先别重启**，依次在 SukiSU/KSU「安装到未启用槽位」并补回 `16.0.6 abl` 到未启用槽位后再重启。（`x9u-ota-keep-abl v1.0` 已通过主机与 `mksh`/`Toybox` 沙盒测试，尚未在实机经历真实 Full OTA 验证。）
 
 ### Q6：转欧版后可以干净回锁吗？
-据 XDA `4812001` #17 社区实测可行（**作者本机未实测**）。回锁前必须刷回同版欧版原厂 `init_boot`、`recovery_a/b`、`abl_a/b` 并 `fastboot erase efisp`，缺一步必卡开机。
+据 XDA `4812001` #17 社区实测可行（**作者本机未实测**）。回锁前必须刷回同版欧版官方 `init_boot`、`recovery_a/b`、`abl_a/b` 并 `fastboot erase efisp`，缺一步必卡开机。
 
 ---
 
@@ -153,7 +153,7 @@
 > `x9u-ota-keep-abl` 模块已通过 10 组主机测试与 Android `mksh` + `Toybox` 沙盒对抗测试，但**尚未在目标机经历一次真实欧版 Full OTA 实机写入验证**。
 
 - **直接下载（推荐）**：前往 [GitHub Releases (`v1.0`)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) 下载 `x9u-ota-keep-abl-v1.0.zip` 并核对 `SHA256SUMS.txt`（`3d79c8b25d16cd2c1c7d28e420f345e61e5d0f0de8968346ba917b94bf1efde7`）。
-- **自行打包**：取得已验证的 `16.0.6 abl.img`（`278328` bytes，SHA-256 `4ad7f1db0c92f0a358e28bf18170a20533011299827d8d9a25cffd2218f1415d`）后运行：
+- **自行打包**：获取已验证的 `16.0.6 abl.img`（`278328` bytes，SHA-256 `4ad7f1db0c92f0a358e28bf18170a20533011299827d8d9a25cffd2218f1415d`）后运行：
 
 ```bash
 python scripts/build-module.py /path/to/abl.img

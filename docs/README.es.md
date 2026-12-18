@@ -36,7 +36,7 @@ Notas verificadas en dispositivo real para desbloquear el bootloader del **OPPO 
   - Flasheo en ambos slots de `OrangeFox-R12.0-Unofficial-lighthouse.img` (`v1.1`) y `adb sideload` de `Recovery Flasher F9U CN2EU 17.0.1.200.zip` (manteniendo `abl`, ampliando `super`, reiniciando a Recovery, haciendo Format Data y arrancando `CPH2841_17.0.1.200`).
   - Parcheo y flasheo LKM en `init_boot_a` de la ROM EU.
 - **Probado solo en código / sandbox (sin prueba real de Full OTA en el teléfono)**:
-  - Módulo KSU `X9U OTA Keep ABL (GBL Guard) v1.0`: superó 10 pruebas en host y pruebas adversarias en sandbox Android `mksh` + `Toybox`.
+  - Módulo KSU `X9U OTA Keep ABL (GBL Guard) v1.0`: superó 10 pruebas en host y pruebas de casos límite y fallos en sandbox Android `mksh` + `Toybox`.
 - **Solo investigado (no aplicado en el dispositivo)**:
   - Reconstrucción de `efisp` `mode-2` para `17.0.1.200` / configuración PIF + Tricky Store y rebloqueo limpio del bootloader.
 
@@ -79,7 +79,7 @@ Según el `README.md` oficial de `koaaN/x9u-gbl-chainload-app` (`v0.4.2`, 2026-1
 
 - **Ruta A (Mantener Desbloqueado + Root — Usada en esta unidad)**: Confirmar slot activo (`_a` tras CN2EU), parchear `init_boot.img` stock EU `17.0.1.200`, flashear en `init_boot_a` y guardar el `init_boot.img` stock en PC. Para Play Integrity: reconstruir `efisp` `mode-2` para `17.0.1.200` o usar pila de software (SukiSU Umount + Zygisk + `PlayIntegrityFork` + `Tricky Store`).
 - **Ruta B (Rebloqueo Limpio — Reportado en XDA `4812001` #17, no probado por el autor)**: Restaurar `init_boot`, `recovery_a/b` y `abl_a/b` stock de la misma versión EU → `fastboot erase efisp` → `fastboot flashing lock` → Format Data en Recovery stock. *(Omitir cualquier paso impide el arranque; actualizar luego a un kernel sin exploit puede impedir volver a desbloquear).*
-- **Orden Seguro para Full OTA (Manteniendo Root + GBL)**: Desactivar actualizaciones automáticas y usar solo **Full OTA** EU. Al llegar al 100% (**sin reiniciar aún**): 1) En SukiSU/KSU: **Instalar → Instalar en slot inactivo** → 2) Ejecutar Action del módulo **X9U OTA Keep ABL** y verificar `ABL_VERIFY_OK` + `EFISP_PE_HEADER_OK` → 3) Reiniciar. Si el nuevo slot falla, A/B vuelve al slot anterior o usa `fastboot set_active <slot_anterior> && fastboot reboot` en GBL.
+- **Orden Seguro para Full OTA (Manteniendo Root + GBL)**: Desactivar actualizaciones automáticas y usar solo **OTA completa (Full OTA) EU** (nunca OTAs incrementales). Al llegar al 100% (**sin reiniciar aún**): 1) En SukiSU/KSU: **Instalar → Instalar en slot inactivo** → 2) Ejecutar Action del módulo **X9U OTA Keep ABL** y verificar `ABL_VERIFY_OK` + `EFISP_PE_HEADER_OK` → 3) Reiniciar. Si el nuevo slot falla, A/B vuelve al slot anterior o usa `fastboot set_active <slot_anterior> && fastboot reboot` en GBL.
 - **Grandes actualizaciones (ej. futuro ColorOS 18)**: Esperar reportes de la comunidad sobre ARB y compatibilidad `xbl ↔ abl` antes de reutilizar `abl 16.0.6`.
 
 ---
@@ -93,7 +93,7 @@ Según el `README.md` oficial de `koaaN/x9u-gbl-chainload-app` (`v0.4.2`, 2026-1
 **Usa `v0.4.2`.** La versión `v0.3.4` solo soporta `17.0.0.106` (`ab15865446`); CN `17.0.1.200` (`ab16372235`) requiere `v0.4.2` (Shizuku + `Shark-en`).
 
 ### Q3: ¿Convertir `PMA110_17.0.0.106` a EU `CPH2841_17.0.1.200` activa el anti-rollback (ARB)?
-**Ambos firmwares midieron `ARB=0` (MBN v7, OEM ID `0x51`) en `xbl_config`, `xbl` y `abl`**, sin activar rollback ni quemar fusibles.
+**En ambos firmwares se verificó `ARB=0` (MBN v7, OEM ID `0x51`) en `xbl_config`, `xbl` y `abl`**, sin activar rollback ni quemar fusibles.
 
 ### Q4: ¿Por qué no se puede usar Fastboot EU directo y por qué son críticos el Paso 5 y Paso 7?
 La partición física `super` CN (`19,671,285,760` B) es menor que la EU (`20,451,426,304` B) y debe redimensionarse primero. En el Paso 5 ("Flash ABL?") elige **`Vol- (NO)`** para conservar GBL/Fastboot; en el Paso 7 haz **Reboot Recovery** para recargar la GPT antes de **Format Data**.
@@ -120,7 +120,7 @@ Reportado como funcional en XDA `4812001` #17 (**no probado por el autor**). Ant
 ## 6. Descarga del Módulo y Compilación Propia
 
 > **Estado: `Experimental / Sandbox-Verified`**
-> `x9u-ota-keep-abl` superó 10 pruebas en host y pruebas adversarias en sandbox Android `mksh` + `Toybox` (desbordamiento de enteros 32-bit, bloqueo ARB=1, bloqueo de concurrencia y lectura sin caché), pero **aún no se ha ejecutado en una Full OTA real en el dispositivo**.
+> `x9u-ota-keep-abl` superó 10 pruebas en host y pruebas de casos límite y fallos en sandbox Android `mksh` + `Toybox` (desbordamiento de enteros 32-bit, bloqueo ARB=1, protección contra ejecución simultánea y lectura sin caché), pero **aún no se ha ejecutado en una Full OTA real en el dispositivo**.
 
 - **Descarga Directa**: Obtén `x9u-ota-keep-abl-v1.0.zip` y verifica `SHA256SUMS.txt` (`3d79c8b25d16cd2c1c7d28e420f345e61e5d0f0de8968346ba917b94bf1efde7`) en [GitHub Releases (`v1.0`)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest).
 - **Compilar desde código**: Con `16.0.6 abl.img` verificado (`278328` bytes, SHA-256 `4ad7f1db0c92f0a358e28bf18170a20533011299827d8d9a25cffd2218f1415d`), ejecuta:

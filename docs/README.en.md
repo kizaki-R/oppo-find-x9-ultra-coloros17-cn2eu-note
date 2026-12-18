@@ -67,7 +67,7 @@ Per upstream `koaaN/x9u-gbl-chainload-app` `README.md` (`v0.4.2`, 2026-12-05) an
 ### 2.2 Practical Gotchas
 
 - **Physical `super` Partition Mismatch**: CN `19,671,285,760` B vs. EU `20,451,426,304` B. Never flash standard fastboot regional packages on an unconverted CN unit.
-- **GBL `v2.3.4` `fastboot flashing unlock` UI**: Skips the confirmation prompt (`WARNING: data wipe skipped`) and may still display cached `locked` until you verify `fastboot oem device-info` (`Device unlocked: true`) and run `fastboot reboot bootloader`.
+- **GBL `v2.3.4` `fastboot flashing unlock` UI**: Skips the confirmation prompt (`WARNING: data wipe skipped`) and may still display a cached `"locked"` state until you verify `fastboot oem device-info` (`Device unlocked: true`) and run `fastboot reboot bootloader`.
 - **ColorOS 17 Shizuku Setup**: Must disable "Permission monitoring" (or enable "Disable System Optimisation") in Developer Options. If ColorOS renders the keyboard behind the pairing notification, start `libshizuku.so` via USB ADB or inject the pairing code with `adb shell input text`.
 - **OrangeFox R12**: Uncheck `Reflash OrangeFox after flashing a ROM` before sideloading; never flash CN2EU from `/sdcard` (use `adb sideload` or USB OTG).
 - **KSU / SukiSU Safe Mode**: Accidentally pressing Volume Down during boot hides the module install button; a normal reboot exits Safe Mode.
@@ -79,7 +79,7 @@ Per upstream `koaaN/x9u-gbl-chainload-app` `README.md` (`v0.4.2`, 2026-12-05) an
 1. **Read-Only Device Identity Check**: Confirm `ro.boot.prjname`, exact `uname -r`, `ro.boot.slot_suffix`, and lock state via ADB.
 2. **Release Hash & Source Audit**: Verify `SHA256SUMS` and inspect manifest/scripts before running third-party flashers.
 3. **Full Read-Only Partition Backup**: Dump `xbl_a/b`, `xbl_config_a/b`, `abl_a/b`, `efisp`, `recovery_a/b`, `persist`, `modemst1/2`, `fsg`, `fsc`, `oplusreserve1` with `SHA256SUMS.txt`.
-4. **Qualcomm MBN v7 ARB Comparison**: Parse ELF Hash Segments (`((p_flags >> 24) & 7) == 2`) of `xbl_config`/`xbl`/`abl`; verify Metadata v2/v3 `+8` (`anti_rollback_version`) and `+136` (`oem_id == 0x51`) so that `target ARB >= device ARB`.
+4. **Qualcomm MBN v7 ARB Comparison**: Parse ELF Hash Segments (`((p_flags >> 24) & 7) == 2`) of `xbl_config`/`xbl`/`abl`; verify Metadata v2/v3 `+8` (`anti_rollback_version`) and `+136` (`oem_id == 0x51`), and confirm `target ARB >= device ARB`.
 5. **CN2EU ZIP & `super.img` Integrity Check**: Audit `update-binary`, verify `OTA_FILES_HERE/super.img` is `STORED` (`compress_type == 0`), Sparse magic `0xed26ff3a`, and expanded size equals `20,451,426,304` bytes.
 6. **`init_boot.img` & Fastboot Triple-Check**: Verify `8 MiB`, `ANDROID!` Header v4, `kernel_size == 0`, patched ramdisk `kernelsu.ko` + matching `vermagic`, and confirm `unlocked == yes`, `current-slot`, and `partition-size:init_boot_<slot> == 0x800000` before flashing.
 
@@ -92,7 +92,7 @@ Per upstream `koaaN/x9u-gbl-chainload-app` `README.md` (`v0.4.2`, 2026-12-05) an
 - Play Integrity (researched, not yet applied): rebuild `gbl-chainload mode-2` `efisp` for `17.0.1.200`, or use software stack (SukiSU Umount + Zygisk + `PlayIntegrityFork` + `Tricky Store`).
 
 ### 4.2 Path B: Clean Relock (Community-Reported in XDA `4812001` #17, Not Tested by Author)
-> **Warning**: Relocking without completing every step below will fail boot; updating to an unsupported kernel after relocking may permanently remove unlock capability.
+> **Warning**: Relocking without completing every step below will fail to boot (bootloop); updating to an unsupported kernel after relocking may permanently remove unlock capability.
 1. Restore matching stock EU `init_boot`, `recovery_a/b`, and `abl_a/b`.
 2. Run `fastboot erase efisp`.
 3. Run `fastboot flashing lock`, confirm on device, and Format Data in stock Recovery.
@@ -101,11 +101,11 @@ Per upstream `koaaN/x9u-gbl-chainload-app` `README.md` (`v0.4.2`, 2026-12-05) an
 1. Complete EU Full OTA installation (**do NOT tap Restart**).
 2. In SukiSU / KSU: **Install → Install to Inactive Slot**.
 3. In Modules tab: run **X9U OTA Keep ABL** Action and confirm `ABL_VERIFY_OK` + `EFISP_PE_HEADER_OK`.
-4. Reboot into the new slot (fallback: A/B auto-fallback to old slot, or GBL `fastboot set_active <old_slot> && fastboot reboot`).
+4. Reboot into the new slot (if it fails to boot, Android A/B automatically falls back to the previous slot, or boot GBL and run `fastboot set_active <old_slot> && fastboot reboot`).
 
 ### 4.4 Future Update Checklist
 - Disable "Automatic system updates" in Developer Options; use **Full OTA** packages only (never incremental OTAs).
-- Never overwrite `abl` without retaining Root.
+- Never let an OTA overwrite `abl` without retaining Root (otherwise you lose both GBL and the ability to re-flash vulnerable `abl`).
 - Before major Android/ColorOS upgrades (e.g., ColorOS 18), wait for community ARB and `xbl ↔ abl` compatibility reports.
 - Rebuild `mode-2` `efisp` whenever `vbmeta` changes.
 
@@ -123,12 +123,12 @@ Audited and sandbox-tested against: Android `mksh` 32-bit signed integer overflo
 **Use `v0.4.2`.** `v0.3.4` only supports `17.0.0.106` (`ab15865446`); CN `17.0.1.200` (`6.12.69-android16-6-g5fd39602326e-ab16372235-4k`) requires `v0.4.2` (Shizuku + `Shark-en` backend).
 
 ### Q3: Does converting `PMA110_17.0.0.106` to EU `CPH2841_17.0.1.200` trigger Qualcomm ARB?
-**Both builds measured `ARB=0` (MBN v7, OEM ID `0x51`) on `xbl_config`, `xbl`, and `abl`** — no rollback trigger and no fuse increment.
+**Both builds measured `ARB=0` (MBN v7, OEM ID `0x51`) on `xbl_config`, `xbl`, and `abl`** — it will not trigger anti-rollback or blow any ARB fuses.
 
 ### Q4: Why can't I flash EU fastboot packages directly, and why are Step 5 and Step 7 critical?
 CN physical `super` (`19,671,285,760` B) is smaller than EU (`20,451,426,304` B) and must be resized by CN2EU first. At Step 5 ("Flash ABL?"), select **`Vol- (NO)`** to keep GBL/Fastboot; at Step 7, **Reboot Recovery** first to reload the new GPT before **Format Data**.
 
-### Q5: How do I update EU Full OTA while keeping Root and GBL?
+### Q5: How do I install an EU Full OTA update while keeping Root and GBL?
 Disable automatic system updates and flash **EU Full OTA only**. When it prompts Restart, **do NOT reboot yet**: run SukiSU/KSU **Install to Inactive Slot**, then restore verified `16.0.6 abl` onto the inactive slot before rebooting. (`x9u-ota-keep-abl v1.0` is host/sandbox-verified, not yet live-tested during an actual EU Full OTA.)
 
 ### Q6: Can I cleanly relock the bootloader after CN2EU conversion?

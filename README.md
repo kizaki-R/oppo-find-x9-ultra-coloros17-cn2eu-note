@@ -6,7 +6,7 @@
 
 [![Release](https://img.shields.io/github/v/release/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note?label=Release)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) ![Target](https://img.shields.io/badge/Target-PMA110%20%E2%86%92%20CPH2841-blue) ![ColorOS](https://img.shields.io/badge/ColorOS-17.0.0.106%20%E2%86%92%2017.0.1.200-brightgreen) ![KSU Module](https://img.shields.io/badge/KSU%20Module-Experimental%20%2F%20Sandbox--Verified-orange) [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
-**目錄**：[1. 實測環境與支援對照](#1-實測環境與已驗證邊界) · [2. 高危風險與踩坑總覽](#2-探索過程中發現的高危風險與踩坑總覽) · [3. 刷機前檢驗清單](#3-刷機前必做的零猜測檢驗清單) · [4. 轉歐版後路線與 OTA 注意事項](#4-轉歐版後路線選擇保持-root-vs-乾淨回鎖與未來-ota-注意事項) · [5. 常見問題 FAQ](#5-常見問題-faq) · [6. 模組下載與打包](#6-本倉庫結構與-ksu-模組自行打包說明)
+**目錄**：[1. 實測環境與支援對照](#1-實測環境與已驗證邊界) · [2. 高危風險與踩坑總覽](#2-探索過程中發現的高危風險與踩坑總覽) · [3. 刷機前檢驗清單](#3-刷機前必做的零猜測檢驗清單) · [4. 轉歐版後路線與 OTA 注意事項](#4-轉歐版後路線選擇保持-root-vs-乾淨回鎖與未來-ota-注意事項) · [5. 常見問題 FAQ](#5-常見問題-faq) · [6. 參考專案與致謝](#6-參考專案與致謝) · [7. 模組下載與打包](#7-本專案結構與-ksu-模組下載--打包)
 
 > **聲明**：本文件僅記錄實際於單台硬體與公開原始碼上驗證過的事實、檢驗方法與踩坑風險，不保證適用於其他機型、Project ID、核心版本或未來官方更新。底層分區操作具硬磚與資料永久清除風險，請在完成完整備份與前置驗證後自行評估操作。
 
@@ -22,7 +22,7 @@
 | Project ID (`ro.boot.prjname`) | `25021` | `25021`（硬體不變） |
 | 系統版本 | `PMA110_17.0.0.106(CN01)` | `CPH2841_17.0.1.200(EX01)` |
 | OTA Build | `PMA110_11.C.20_1200_202610051630` | `CPH2841_11.C.12_1120_202611051006` |
-| 安全補丁 | `2026-09-01` | `2026-11-01` |
+| 安全修補程式 | `2026-09-01` | `2026-11-01` |
 | 核心版本 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k` | `6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
 | 活動槽位 | `_b` | `_a`（由 CN2EU 腳本切換） |
 | 實體 `super` 分區 | `19,671,285,760` bytes（`0x494800000`） | `20,451,426,304` bytes（由腳本擴展） |
@@ -63,7 +63,7 @@
 ### 2.1 致命風險（處理不當會硬磚或失去 Fastboot）
 
 1. **ColorOS 17 直接刷 ColorOS 16 轉區包 → 硬磚 / 第 7 步黑屏**
-   - 早期 CN2EU 教學（`16.0.9.403`）僅適用於 ColorOS 16。XDA 討論串（`4799566` #401–#457）已有多起 ColorOS 17 用戶強刷 ColorOS 16 轉區包，在第 7 步重進 Recovery 時黑屏且無法啟動 `fastbootd`，最後只能透過付費／返廠 EDL 救磚。
+   - 早期 CN2EU 教學（`16.0.9.403`）僅適用於 ColorOS 16。XDA 討論串（`4799566` #401–#457）已有多起 ColorOS 17 使用者強刷 ColorOS 16 轉區包，在第 7 步重進 Recovery 時黑屏且無法啟動 `fastbootd`，最後只能透過付費／返廠 EDL 救磚。
    - **原則**：ColorOS 17 來源機只能使用對應的 **ColorOS 17 轉區包**（例如 `CN2EU 17.0.1.200`）；且刷機前務必實測比對雙方 `xbl_config` / `xbl` / `abl` 的 **ARB（Anti-Rollback）索引**。
 2. **CN2EU 第 5 步「Flash ABL?」誤選 YES → 失去 GBL / 無法進 Fastboot**
    - OrangeFox 的 ADB Sideload 畫面有時不會自動捲動，容易在第 4 步按完 `Vol+` 後誤以為沒反應又按一次，直接把第 5 步選成 `Vol+ (YES)` 覆蓋掉脆弱版 `abl`（XDA `4808065`、`4799566` #454–#456 已有災情）。
@@ -85,7 +85,7 @@
   - 開啟 ADB Sideload 前，建議取消勾選 `Reflash OrangeFox after flashing a ROM`，避免刷完 GPT 剛變動時額外觸發重刷干擾。
   - 嚴禁將轉區 ZIP 放在手機內部儲存空間（`/sdcard`）安裝，因腳本必須卸載 `/data` 才能調整 GPT；只能用 `adb sideload` 或 USB OTG。
 - **KSU / SukiSU 安全模式誤觸**：開機過程誤觸音量下鍵會進入「安全模式」，模組分頁的安裝按鈕會被隱藏，正常重開機一次即可解除。
-- **歐版轉區後的 OTA 與 ABL 覆蓋**：不可點增量 OTA；刷歐版全量包（Full OTA）時，新槽位的 `abl` 會被官方新版覆蓋，導致重開切換後失去 GBL 入口（不會變磚也不會重新上鎖，但需在重開前透過 Root 補回脆弱版 `abl` 到未啟用槽位）。
+- **歐版轉區後的 OTA 與 ABL 覆蓋**：不可點增量更新（Incremental OTA）；刷歐版完整更新包（Full OTA，俗稱全量包）時，新槽位的 `abl` 會被官方新版覆蓋，導致重開切換後失去 GBL 入口（不會變磚也不會重新上鎖，但需在重開前透過 Root 補回脆弱版 `abl` 到未啟用槽位）。
 
 ---
 
@@ -135,12 +135,12 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 1. **審閱 `META-INF/com/google/android/update-binary`**：確認 Project ID 白名單、`sgdisk --pretend` 乾跑驗證、目標 `super` 大小（`20,451,426,304` B）、以及是否保留 `recovery` 與 `persist`/`modemst`。
 2. **確認 `OTA_FILES_HERE/super.img` 在 ZIP 內為 `STORED`（`compress_type == 0`）**：`stored_zip_streamer` 依賴無壓縮串流，若自行重壓縮成 DEFLATE 會刷寫失敗。
 3. **驗證 `super.img` Sparse 標頭**：Magic 必須為 `0xed26ff3a`，`blk_sz * total_blks` 展開大小必須精準等於目標 `super` 容量（`4096 * 4993024 = 20,451,426,304` bytes）。
-4. **驗證 `OTA_FILES_HERE/init_boot.img` AVB 資訊**：確認 OS 版本與安全補丁（`2026-11-01`）符合預期。
+4. **驗證 `OTA_FILES_HERE/init_boot.img` AVB 資訊**：確認 OS 版本與安全修補程式日期（`2026-11-01`）符合預期。
 
 ### 3.6 `init_boot.img` 修補與刷寫前檢驗
 
 1. **檢驗原廠 `init_boot.img`**：
-   - 檔案大小為 `8,388,608` bytes（8 MiB）、Magic `ANDROID!`、Header v4、`kernel_size == 0`（確保沒有拿成 `boot.img`）、AVB 安全補丁與實機一致。
+   - 檔案大小為 `8,388,608` bytes（8 MiB）、Magic `ANDROID!`、Header v4、`kernel_size == 0`（確保沒有拿成 `boot.img`）、AVB 安全修補程式日期與實機一致。
 2. **檢驗修補後 `init_boot.img`**：
    - 大小維持 `8,388,608` bytes、`ramdisk_size` 合理增加、LZ4 ramdisk 內可檢出 `kernelsu.ko` 與對應 `android16-6.12` 的 `vermagic`（例如 `6.12.76-4k aarch64`）。
    - 切換不同 KSU 分支（例如 KernelSU Next → SukiSU Nova）時，**務必拿原廠乾淨 `init_boot` 重新修補**，絕不二次修補。
@@ -155,18 +155,18 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 
 ### 4.1 路線 A：保持解鎖 + Root（作者本機採用路線）
 
-適合需要 Root、模組或彈性控管系統的用戶：
+適合需要 Root、模組或彈性控管系統的使用者：
 1. **刷入 Root（LKM 模式，不動原廠 `boot` 核心）**：
    - 轉完歐版後活動槽位已由腳本切換至 **`_a`**（刷前務必以 `getprop ro.boot.slot_suffix` 與 `fastboot getvar current-slot` 二次確認）。
    - 取歐版 `17.0.1.200` 原廠 `init_boot.img` 以 SukiSU Nova `v3.0.0` 或 KernelSU Next `v3.4.2` 修補後，刷入 **`init_boot_a`**（絕不誤刷 `boot`）。
    - 務必於電腦留存對應版本之原廠 `init_boot.img` 作為模組異常時的救命還原檔。
 2. **Play Integrity / 隱藏方向（資料整理，尚未於本機實測）**：
-   - **硬體層假回鎖（`1vivy/gbl-chainload` `mode-2`）**：因轉歐版後 `vbmeta` 已由 `.101` 變更為 `.200`，需針對 `17.0.1.200` 重建並更新 `efisp`，優點是無須依賴外部 `keybox.xml`。
+   - **硬體層假回鎖（`1vivy/gbl-chainload` `mode-2`）**：因先前 `efisp` 內建的 `mode-2` profile 對應的是歐版 `17.0.0.101` 的 `vbmeta`，轉成 `17.0.1.200` 後 `vbmeta` 已不同，需針對 `17.0.1.200` 重建並更新 `efisp`，優點是無須依賴外部 `keybox.xml`。
    - **軟體層方案**：SukiSU / KSU 開啟全域「預設卸載模組（Umount）」+ Zygisk（NyaZygisk / ReZygisk / ZygiskNext）+ `PlayIntegrityFork` + `Tricky Store`（搭配有效 `keybox.xml` 與對齊 `security_patch.txt`）。
 
 ### 4.2 路線 B：乾淨回鎖（XDA 社群實測整理，作者本機未實測）
 
-適合希望恢復原生 **Widevine L1、Strong Play Integrity、Google Wallet 與官方自動 OTA** 的用戶（參考 XDA `4812001` #17 實測回報）：
+適合希望恢復原生 **Widevine L1、Strong Play Integrity、Google Wallet 與官方自動 OTA** 的使用者（參考 XDA `4812001` #17 實測回報）：
 
 > **高危警告**：只要手機仍留有 OrangeFox、修補過的 `init_boot` 或 `efisp` 內的 GBL 就直接執行上鎖，**必卡開機**；此外，回鎖後若透過官方 OTA 升級到尚未收錄漏洞的新核心，未來可能**無法再次解鎖**。
 
@@ -177,11 +177,11 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 4. 清除 GBL Chainload：`fastboot erase efisp`。
 5. 執行上鎖：`fastboot flashing lock`，依螢幕指示確認，並於原廠 Recovery 完成 **Format Data** 後重開機。
 
-### 4.3 保留 Root + GBL 的全量包 OTA 標準順序
+### 4.3 保留 Root + GBL 的完整更新包（Full OTA）標準順序
 
-假設目前運行槽位為 `_a`，正在安裝歐版全量包（Full OTA）到未啟用槽位 `_b`：
+假設目前活動槽位為 `_a`，正在安裝歐版完整更新包（Full OTA）到未啟用槽位 `_b`：
 
-1. 完成歐版全量包安裝（進度 100%，系統跳出「立即重新啟動」）。**此時切勿點重開機**。
+1. 完成歐版完整更新包安裝（進度 100%，系統跳出「立即重新啟動」）。**此時切勿點重開機**。
 2. 開啟 SukiSU Nova / KSU → **安裝 → 安裝到未啟用槽位（Install to Inactive Slot）**（只修補 `init_boot_b`）。
 3. 執行保留 ABL 動作（只處理 `abl_b`，不動活動槽 `_a` 也不動 `init_boot_b`）。
 4. 確認兩步皆驗證成功後再重開機切換至 `_b`。
@@ -190,8 +190,8 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 ### 4.4 未來系統更新注意事項 Checklist
 
 - **關閉系統自動更新**：在開發者選項停用「自動系統更新」，避免背景自動下載安裝並重開機。
-- **只用歐版全量包（Full OTA），絕不點小包增量 OTA**：解鎖與 Root 狀態下增量包會因分區雜湊不符失敗；日後皆應使用歐版完整包更新（`super` 已於轉區時擴展完成，之後不需再跑 CN2EU）。
-- **切勿在未留 Root 的狀態下覆蓋 `abl`**：若全量包把新槽 `abl` 蓋成官方新版且你也沒保留 Root，會同時失去 GBL 與補寫 `abl` 的權限；只要留著 SukiSU/KSU Root，即使忘記先補 `abl` 也仍有退路。
+- **只用歐版完整更新包（Full OTA），絕不點增量更新（Incremental OTA）**：解鎖與 Root 狀態下增量包會因分區雜湊不符失敗；日後皆應使用歐版完整更新包升級（`super` 已於轉區時擴展完成，之後不需再跑 CN2EU）。
+- **切勿在未留 Root 的狀態下讓 OTA 覆蓋 `abl`**：若完整更新包把新槽 `abl` 蓋成官方新版且你也沒保留 Root，會同時失去 GBL 與補寫 `abl` 的權限；只要留著 SukiSU/KSU Root，即使忘記先補 `abl` 也仍有退路。
 - **跨大版本更新（如未來 ColorOS 18 / Android 18）先觀望**：大版本可能拉高 `xbl`/`abl` ARB 或更動 `xbl ↔ abl` 內部協定，務必先看社群實測並核對新包 ARB，切勿盲目沿用舊 `16.0.6 abl`。
 - **若有啟用 `mode-2` 假回鎖**：每次系統更新只要 `vbmeta` 變動，都需同步重建對應版本的 `mode-2` `efisp`。
 
@@ -211,8 +211,8 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
    - 覆寫未啟用槽位 `abl` 前，必須先解析該槽位的 `xbl_config`、`xbl`、`abl`；只要偵測到任一 `ARB != 0`、非 OPPO OEM ID（`0x51`）或未知 MBN 格式，立即中止拒絕寫入。
 5. **並發重入鎖與 `/data/local/tmp` Symlink/TOCTOU 防護**：
    - 使用 `umask 077`、不帶 `-p` 的 `mkdir -m 0700` 建立鎖目錄與暫存工作目錄，拒絕預先存在或為符號連結的路徑，防止快速連點兩下 Action 同時寫入分區。
-6. **大區塊 `dd` Short-Read 與備份落盤**：
-   - 擷取非 4K 倍數前段（`278,328` B）時改用 `head -c` 並核對實際位元組數；覆寫前備份檔以 `dd bs=4096 conv=fsync` 強制落盤並驗證 SHA-256。
+6. **大區塊 `dd` Short-Read 與備份強制寫入磁碟（fsync）**：
+   - 擷取非 4K 倍數前段（`278,328` B）時改用 `head -c` 並核對實際位元組數；覆寫前備份檔以 `dd bs=4096 conv=fsync` 強制寫入磁碟並驗證 SHA-256。
 
 > **唯一殘餘硬體邊界**：若未來跨大版本（如 ColorOS 18）官方在維持 `ARB=0` 的前提下大改了 `xbl ↔ abl` 私有協定，靜態檢查無法提前預知；因此跨大版本前仍應先觀望社群實測，並仰賴「絕不更動健康舊槽」作為最後退路。
 
@@ -240,26 +240,26 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 
 ---
 
-## 5. 參考專案與致謝
+## 6. 參考專案與致謝
 
 - `koaaN/x9u-gbl-chainload-app`：https://github.com/koaaN/x9u-gbl-chainload-app
 - `1vivy/gbl-chainload`：https://github.com/1vivy/gbl-chainload
 - `Dere3046/arb_inspector`（MBN v7 Metadata 結構參考）：https://github.com/Dere3046/arb_inspector
 - `RikkaApps/Shizuku`：https://github.com/RikkaApps/Shizuku
 - `SukiSU-Ultra/SukiSU-Ultra`（SukiSU Nova）：https://github.com/SukiSU-Ultra/SukiSU-Ultra
-- XDA OPPO Find X9 Ultra 版塊：https://xdaforums.com/f/oppo-find-x9-ultra.13022/
-  - Bootloader 解鎖帖：https://xdaforums.com/t/app-guide-oppo-find-x9-ultra-bootloader-unlock.4798835/
-  - CN 轉 Global 主帖：https://xdaforums.com/t/rom-pma110-pma120-convert-cn-to-global.4799566/
-  - ColorOS 17 轉 EU `17.0.1.200` 實測帖：https://xdaforums.com/t/oppo-find-x9-ultra-pma110-cn-coloros-17-to-eu-17-0-1-200-has-anyone-successfully-converted.4812001/
+- XDA OPPO Find X9 Ultra 討論專區：https://xdaforums.com/f/oppo-find-x9-ultra.13022/
+  - Bootloader 解鎖討論串：https://xdaforums.com/t/app-guide-oppo-find-x9-ultra-bootloader-unlock.4798835/
+  - CN 轉 Global 主討論串：https://xdaforums.com/t/rom-pma110-pma120-convert-cn-to-global.4799566/
+  - ColorOS 17 轉 EU `17.0.1.200` 實測討論串：https://xdaforums.com/t/oppo-find-x9-ultra-pma110-cn-coloros-17-to-eu-17-0-1-200-has-anyone-successfully-converted.4812001/
 
 ---
 
-## 6. 本倉庫結構與 KSU 模組自行打包說明
+## 7. 本專案結構與 KSU 模組下載 / 打包
 
 > **驗證狀態標註：`Experimental / Sandbox-Verified`**
-> 本倉庫附帶的 `x9u-ota-keep-abl` 模組已完成 10 組主機正負向測試與 Android `mksh` + `Toybox` 沙盒對抗測試（含 MBN v7 ARB=1 攔截、`0x80000000` 32-bit 溢位攔截、`0xffffffff` 大小回繞攔截與並發鎖競爭測試），但**尚未實際於目標機走過一次真實歐版 Full OTA 實機寫入測試**。使用前請先審閱 `action.sh` 原始碼並自行評估風險。
+> 本專案附帶的 `x9u-ota-keep-abl` 模組已完成 10 組主機正負向測試與 Android `mksh` + `Toybox` 沙盒對抗測試（含 MBN v7 ARB=1 攔截、`0x80000000` 32-bit 溢位攔截、`0xffffffff` 大小回繞攔截與並發鎖競爭測試），但**尚未實際於目標機走過一次真實歐版 Full OTA 實機寫入測試**。使用前請先審閱 `action.sh` 原始碼並自行評估風險。
 
-本倉庫**不包含**任何裝置分區備份或 OPPO 專有二進位映像（如 `abl.img`），僅收錄實戰驗證筆記、純文字 KSU 防護模組原始碼與校驗打包腳本（預打包模組請至 Releases 下載）：
+本專案**不包含**任何裝置分區備份或 OPPO 專有二進位映像（如 `abl.img`），僅收錄實戰驗證筆記、純文字 KSU 防護模組原始碼與校驗打包腳本（預打包模組請至 Releases 下載）：
 
 ```text
 .
