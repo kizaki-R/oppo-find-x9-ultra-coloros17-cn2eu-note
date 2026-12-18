@@ -1,5 +1,7 @@
 # OPPO Find X9 Ultra（PMA110 → CPH2841）ColorOS 17 解鎖、CN2EU 轉區、Root 與風險檢驗實戰筆記
 
+**Language / 語言切換**：**繁體中文（台灣）** | [简体中文](docs/README.zh-CN.md) | [English](docs/README.en.md) | [日本語](docs/README.ja.md) | [Español](docs/README.es.md)
+
 > **聲明**：本文件僅記錄實際於單台硬體與公開原始碼上驗證過的事實、檢驗方法與踩坑風險，不保證適用於其他機型、Project ID、核心版本或未來官方更新。底層分區操作具硬磚與資料永久清除風險，請在完成完整備份與前置驗證後自行評估操作。
 
 ---
@@ -229,11 +231,16 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 > **驗證狀態標註：`Experimental / Sandbox-Verified`**
 > 本倉庫附帶的 `x9u-ota-keep-abl` 模組已完成 10 組主機正負向測試與 Android `mksh` + `Toybox` 沙盒對抗測試（含 MBN v7 ARB=1 攔截、`0x80000000` 32-bit 溢位攔截、`0xffffffff` 大小回繞攔截與並發鎖競爭測試），但**尚未實際於目標機走過一次真實歐版 Full OTA 實機寫入測試**。使用前請先審閱 `action.sh` 原始碼並自行評估風險。
 
-本倉庫**不包含**任何裝置分區備份或 OPPO 專有二進位映像（如 `abl.img`），僅收錄實戰驗證筆記、純文字 KSU 防護模組原始碼與校驗打包腳本：
+本倉庫**不包含**任何裝置分區備份或 OPPO 專有二進位映像（如 `abl.img`），僅收錄實戰驗證筆記、純文字 KSU 防護模組原始碼與校驗打包腳本（預打包模組請至 Releases 下載）：
 
-`	ext
+```text
 .
-├── README.md                              # 完整實戰筆記、風險總覽與刷機前檢驗清單
+├── README.md                              # 繁體中文（台灣）主文件
+├── docs/
+│   ├── README.zh-CN.md                    # 简体中文版
+│   ├── README.en.md                       # English
+│   ├── README.ja.md                       # 日本語
+│   └── README.es.md                       # Español
 ├── ksu-modules/
 │   └── x9u-ota-keep-abl/
 │       ├── module.prop                    # 模組資訊
@@ -241,13 +248,15 @@ adb shell 'for k in ro.product.model ro.product.device ro.boot.prjname ro.build.
 │       └── action.sh                      # 加固版 OTA ABL 保護腳本（含 MBN v7/v8 ARB=0 閘門）
 └── scripts/
     └── build-module.py                    # 校驗 16.0.6 abl.img SHA-256 後打包可安裝 ZIP
-`
+```
 
-### 自行打包模組 ZIP
-從上游開源專案 `koaaN/x9u-gbl-chainload-app` 取得已驗證之 `16.0.6 abl.img`（大小 `278328` bytes、SHA-256 `4ad7f1db0c92f0a358e28bf18170a20533011299827d8d9a25cffd2218f1415d`）後執行：
+### 下載預打包模組或自行打包
 
-`ash
+- **直接下載（推薦）**：前往 [GitHub Releases (`v1.0`)](https://github.com/kizaki-R/oppo-find-x9-ultra-coloros17-cn2eu-note/releases/latest) 下載 `x9u-ota-keep-abl-v1.0.zip` 並核對 `SHA256SUMS.txt`（`3d79c8b25d16cd2c1c7d28e420f345e61e5d0f0de8968346ba917b94bf1efde7`）。
+- **自行從原始碼打包**：從上游開源專案 `koaaN/x9u-gbl-chainload-app` 取得已驗證之 `16.0.6 abl.img`（大小 `278328` bytes、SHA-256 `4ad7f1db0c92f0a358e28bf18170a20533011299827d8d9a25cffd2218f1415d`）後執行：
+
+```bash
 python scripts/build-module.py /path/to/abl.img
-`
+```
 
 腳本會核對檔案大小與 SHA-256、強制腳本使用 Unix LF 與執行權限，並輸出至 `dist/x9u-ota-keep-abl-v1.0.zip`。
